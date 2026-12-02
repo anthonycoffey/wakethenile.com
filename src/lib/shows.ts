@@ -74,7 +74,7 @@ export const SHOWS: Record<string, ShowInfo> = {
     startsAt: '2026-12-04T20:00:00-06:00',
     hubspotProperty: 'wtn_show_2026_12_04',
     onlineSales: true,
-    doorPrice: 30,
+    doorPrice: 25, // $10 after 11 PM — see scripts/setup-dec4-door-tiers.mjs
     paymentDescription: "Dec 04 Maggie Mae's with Gators",
     poster: '/images/shows/2026-12-04-poster-900.jpg',
   },
