@@ -25,7 +25,8 @@ GA only — one tier, one door line.
 |---|---|---|---|---|
 | Early Bird GA | `dec4-ga-early` | $20 | 75 | Sold first |
 | GA | `dec4-ga` | $30 | 75 | Sold once early bird hits 0 |
-| Door GA (booth) | Stripe only, SKU `TICKET-DOOR-GA-DEC4` | $30 | — | Card reader at the door |
+| Door GA, before 11 PM (booth) | Stripe only, SKU `TICKET-DOOR-GA-DEC4` | $25 | — | Card reader at the door |
+| Door GA, after 11 PM (booth) | Stripe only, SKU `TICKET-DOOR-GA-DEC4` | $10 | — | Card reader at the door |
 
 Both web products are tagged `hidden` (no `/merch` tile). Early bird + regular = the 150 online cap.
 Prices and stock live in Sanity and can be changed in Studio without a deploy.
@@ -39,7 +40,7 @@ ticket panel on its `/shows` row instead of an external "Get Tickets" link:
   stepper, "Add to cart".
 - The panel calls `GET /api/ticket-stock?show=2026-12-04` on open. While early bird stock > 0 it sells
   `dec4-ga-early` at $20 (no tickets-left counter, removed 2026-11-10); after that it sells `dec4-ga` at $30. When
-  both are 0 it shows "Sold out online — tickets at the door ($30)". If the call fails it falls back to
+  both are 0 it shows "Sold out online — tickets at the door ($25)". If the call fails it falls back to
   the stock baked in at build time; checkout re-validates either way.
 - "Add to cart" goes **straight to `/checkout`**: no `/merch` detour, upsell banner or merch promo
   (changed 2026-11-05 at the owner's request; the Sep 19 flow nudged to `/merch` first).
@@ -151,3 +152,12 @@ Stripe routes the event (in test mode it doesn't reach branch previews at all).
 - **Backfill.** The same script describes the Dec 4 payments already taken and puts the poster on
   their Stripe products. It needs the restricted key to have Payment Intents: Write and Checkout
   Sessions: Read; it skips with a message otherwise.
+
+## Door pricing change (2026-12-01)
+
+The single $30 door ticket was replaced by two card-reader items: **$25 before 11 PM** and **$10 after
+11 PM** (`scripts/setup-dec4-door-tiers.mjs`). Both share SKU `TICKET-DOOR-GA-DEC4`, so either one
+admits to Dec 4 and lands on `/attendees` with no code change; Stripe `metadata.door_window`
+(`before-11pm` / `after-11pm`) splits them in reports. The old $30 product was archived so it can't be
+rung up by mistake. The door checker picks the item by the clock — nothing enforces the 11 PM cut-off.
+`doorPrice` in the registry is now 25 (the "sold out online" copy).
