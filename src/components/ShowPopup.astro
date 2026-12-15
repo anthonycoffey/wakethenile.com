@@ -1,0 +1,339 @@
+---
+// Show popup for a show that has a flyer (see
+// docs/specs/active/jan30-new-years-revolution.md). ShowCard renders it under
+// its row; clicking the row or its "Get Tickets" button opens it, and so does
+// a /shows#<show _id> deep link (the home page CTA uses that).
+//
+// Flyer on the left (on top on phones), details on the right, and the
+// external ticket link as the one call to action. Native <dialog>, so focus
+// trapping, Esc and the backdrop come from the browser.
+import type { Show } from '../lib/types';
+import { urlForWidth } from '../lib/sanityImage';
+
+interface Props {
+  show: Show;
+}
+const { show } = Astro.props;
+
+const tz = 'America/Chicago';
+const dt = show.date ? new Date(show.date) : null;
+const dateStr = dt
+  ? dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: tz })
+  : 'Date TBD';
+const where = [show.city, show.state].filter(Boolean).join(', ');
+const flyer = { sm: urlForWidth(show.flyer, 675), lg: urlForWidth(show.flyer, 1350) };
+const flyerAlt = show.flyer?.alt || `${show.title ?? 'Show'} flyer`;
+const directions =
+  show.address || show.venueName
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+        [show.venueName, show.address, where].filter(Boolean).join(', '),
+      )}`
+    : null;
+const ticketsLabel = show.ticketsLabel || 'Get Tickets';
+const titleId = `popup-title-${show._id}`;
+---
+
+<dialog class="popup" id={`popup-${show._id}`} data-show-popup={show._id} aria-labelledby={titleId}>
+  <div class="popup__card">
+    <button type="button" class="popup__close" data-popup-close aria-label="Close">×</button>
+    {
+      flyer.sm && (
+        <a class="popup__flyer" href={flyer.lg ?? flyer.sm} target="_blank" rel="noopener">
+          <img
+            src={flyer.sm}
+            srcset={flyer.lg ? `${flyer.sm} 675w, ${flyer.lg} 1350w` : undefined}
+            sizes="(max-width: 760px) 90vw, 420px"
+            alt={flyerAlt}
+            width="675"
+            height="900"
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+      )
+    }
+    <div class="popup__info">
+      {show.presentedBy && <p class="popup__presents">{show.presentedBy} present</p>}
+      <h2 class="popup__title" id={titleId}>{show.title}</h2>
+      {show.billing && <p class="popup__billing">{show.billing}</p>}
+      <dl class="popup__facts">
+        <div>
+          <dt>When</dt>
+          <dd>
+            {dateStr}
+            {show.timesText && <span class="popup__sub">{show.timesText}</span>}
+          </dd>
+        </div>
+        {
+          (show.venueName || show.address || where) && (
+            <div>
+              <dt>Where</dt>
+              <dd>
+                {show.venueName}
+                {show.address && <span class="popup__sub">{show.address}</span>}
+                {where && <span class="popup__sub">{where}</span>}
+                {directions && (
+                  <a class="popup__directions" href={directions} target="_blank" rel="noopener">
+                    Get Directions ↗
+                  </a>
+                )}
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+      {show.tagline && <p class="popup__tagline">{show.tagline}</p>}
+      {
+        show.ticketsUrl && (
+          <a class="popup__tickets" href={show.ticketsUrl} target="_blank" rel="noopener">
+            {ticketsLabel}
+          </a>
+        )
+      }
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .popup {
+    /* The global reset zeroes margins; a modal dialog centres with auto. */
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    width: min(56rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow: visible;
+  }
+  .popup[open] {
+    animation: popupIn 0.28s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+  }
+  .popup::backdrop {
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(3px);
+  }
+  .popup__card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    background: #0d0d0d;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+  }
+  .popup__flyer {
+    display: block;
+    background: #000;
+    line-height: 0;
+  }
+  .popup__flyer img {
+    width: 100%;
+    height: 100%;
+    max-height: calc(100dvh - 2rem);
+    object-fit: contain;
+  }
+  .popup__info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    padding: 2.5rem 2.25rem;
+    text-align: left;
+  }
+  .popup__presents {
+    margin: 0;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .popup__title {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    line-height: 1.1;
+    font-size: clamp(1.8rem, 1.4rem + 1.6vw, 2.6rem);
+  }
+  .popup__billing {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .popup__facts {
+    margin: 0.5rem 0 0;
+    padding: 1rem 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    display: grid;
+    gap: 0.9rem;
+  }
+  .popup__facts div {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr;
+    gap: 0.75rem;
+  }
+  .popup__facts dt {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding-top: 0.15em;
+  }
+  .popup__facts dd {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .popup__sub {
+    display: block;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .popup__directions {
+    display: inline-block;
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-underline-offset: 3px;
+  }
+  .popup__directions:hover {
+    color: var(--accent);
+  }
+  .popup__tagline {
+    margin: 0.5rem 0 0;
+    color: var(--accent);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+  /* Same gold pill as the site's other popup (merch upsell). */
+  .popup__tickets {
+    margin-top: 1rem;
+    display: block;
+    text-align: center;
+    padding: 0.95em 1.4em;
+    border-radius: 100px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 2px solid var(--accent);
+    font-weight: 800;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .popup__tickets:hover {
+    background: transparent;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .popup__close {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 1;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    background: rgba(0, 0, 0, 0.7);
+    color: var(--accent);
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .popup__close:hover {
+    border-color: var(--accent);
+  }
+  @media (max-width: 760px) {
+    .popup__card {
+      grid-template-columns: 1fr;
+    }
+    .popup__flyer img {
+      max-height: none;
+      height: auto;
+    }
+    .popup__info {
+      padding: 1.75rem 1.5rem 1.25rem;
+    }
+    /* The flyer fills the first screen on a phone: keep the ticket button
+       in reach while the details scroll. */
+    .popup__tickets {
+      position: sticky;
+      bottom: 1rem;
+      box-shadow: 0 0 0 1rem #0d0d0d;
+    }
+  }
+  @keyframes popupIn {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .popup[open] {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  // One handler for every popup on the page.
+  const popups = document.querySelectorAll<HTMLDialogElement>('dialog[data-show-popup]');
+  const byId = (id: string) =>
+    Array.from(popups).find((d) => d.dataset.showPopup === id) as HTMLDialogElement | undefined;
+
+  const open = (id: string) => {
+    const d = byId(id);
+    if (!d || d.open) return;
+    d.showModal();
+    document.body.style.overflow = 'hidden';
+    if (location.hash !== `#${id}`) history.replaceState(null, '', `#${id}`);
+  };
+
+  for (const d of popups) {
+    d.addEventListener('close', () => {
+      document.body.style.overflow = '';
+      if (location.hash === `#${d.dataset.showPopup}`) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    });
+    d.querySelector('[data-popup-close]')?.addEventListener('click', () => d.close());
+    // A click on the backdrop lands on the <dialog> itself, outside the card.
+    d.addEventListener('click', (e) => {
+      if (e.target === d) d.close();
+    });
+  }
+
+  // The whole row (and its button) opens the popup; links inside the row
+  // keep their own behaviour.
+  for (const row of document.querySelectorAll<HTMLElement>('[data-popup-row]')) {
+    row.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a, dialog')) return;
+      open(row.dataset.popupRow!);
+    });
+  }
+
+  const fromHash = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id) open(id);
+  };
+  fromHash();
+  window.addEventListener('hashchange', fromHash);
+</script>

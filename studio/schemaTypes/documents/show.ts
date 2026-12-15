@@ -41,6 +41,46 @@ export const show = defineType({
       description: 'Drives the venue map + directions link.',
     }),
     defineField({name: 'soldOut', title: 'Sold out', type: 'boolean', initialValue: false}),
+    // Show popup (/shows): a show with a flyer opens a popup with the flyer
+    // and these details when its row is clicked. See
+    // docs/specs/active/jan30-new-years-revolution.md.
+    defineField({
+      name: 'flyer',
+      title: 'Flyer',
+      type: 'image',
+      description: 'Portrait show flyer. When set, clicking the show on /shows opens a popup with it.',
+      fields: [defineField({name: 'alt', title: 'Alt text', type: 'string'})],
+    }),
+    defineField({
+      name: 'presentedBy',
+      title: 'Presented by',
+      type: 'string',
+      description: 'e.g. "Fight Opera & Casbah" — shown as "… present" above the title.',
+    }),
+    defineField({
+      name: 'billing',
+      title: 'Billing line',
+      type: 'string',
+      description: 'e.g. "Special music performance by Wake the Nile".',
+    }),
+    defineField({
+      name: 'tagline',
+      title: 'Tagline',
+      type: 'string',
+      description: 'Short closing line, e.g. "Make it a year to dismember!".',
+    }),
+    defineField({
+      name: 'timesText',
+      title: 'Times',
+      type: 'string',
+      description: 'e.g. "Doors 7 PM · 8 PM – Midnight".',
+    }),
+    defineField({
+      name: 'address',
+      title: 'Venue address',
+      type: 'string',
+      description: 'Street address; also used for the Get Directions link.',
+    }),
     defineField({name: 'seo', title: 'SEO', type: 'seo'}),
   ],
   orderings: [

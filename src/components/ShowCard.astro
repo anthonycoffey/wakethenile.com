@@ -1,6 +1,7 @@
 ---
 import type { Show } from '../lib/types';
 import ShowTickets from './ShowTickets.astro';
+import ShowPopup from './ShowPopup.astro';
 import { showForSanityDoc } from '../lib/shows';
 
 interface Props {
@@ -24,9 +25,16 @@ const ticketsLabel = show.ticketsLabel || 'Get Tickets';
 // instead of linking out.
 const ours = showForSanityDoc(show._id);
 const sellHere = !isPast && !show.soldOut && !!ours?.onlineSales;
+// A show ticketed elsewhere that has a flyer opens a popup (flyer + details
+// + the external ticket link) instead of linking straight out.
+const popup = !isPast && !sellHere && !show.soldOut && !!show.flyer;
 ---
 
-<li class={`show${isPast ? ' is-past' : ''}`} id={sellHere ? `tickets-${ours!.id}` : undefined}>
+<li
+  class={`show${isPast ? ' is-past' : ''}${popup ? ' has-popup' : ''}`}
+  id={sellHere ? `tickets-${ours!.id}` : undefined}
+  data-popup-row={popup ? show._id : undefined}
+>
   <div class="show-title">{show.title}</div>
   <div class="show-datewhere">
     <span class="show-date">{dateStr}</span>
@@ -40,6 +48,10 @@ const sellHere = !isPast && !show.soldOut && !!ours?.onlineSales;
         </span>
       ) : show.soldOut ? (
         <span class="show-soldout">Sold Out</span>
+      ) : popup ? (
+        <button type="button" class="tickets-button" aria-haspopup="dialog" aria-controls={`popup-${show._id}`}>
+          {ticketsLabel}
+        </button>
       ) : sellHere ? (
         <button
           type="button"
@@ -60,6 +72,7 @@ const sellHere = !isPast && !show.soldOut && !!ours?.onlineSales;
     }
   </div>
   {sellHere && <ShowTickets show={ours!} />}
+  {popup && <ShowPopup show={show} />}
 </li>
 
 <style>
@@ -74,6 +87,15 @@ const sellHere = !isPast && !show.soldOut && !!ours?.onlineSales;
     border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
     /* Deep links to a ticket panel scroll here; clear the fixed header. */
     scroll-margin-top: 6rem;
+  }
+  /* Popup rows are clickable end to end. */
+  .show.has-popup {
+    cursor: pointer;
+  }
+  .show.has-popup:hover .show-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
   }
   .show:last-child {
     border-bottom: none;
