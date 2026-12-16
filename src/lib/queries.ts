@@ -39,11 +39,13 @@ export const videosQuery = `*[_type == "video" && ${NOT_DRAFT} && enabled != fal
 }`;
 
 export const upcomingShowsQuery = `*[_type == "show" && ${NOT_DRAFT} && dateTime(date) >= dateTime(now())] | order(date asc){
-  _id, title, date, venueName, city, state, ticketsUrl, ticketsLabel, location, soldOut
+  _id, title, date, venueName, city, state, ticketsUrl, ticketsLabel, location, soldOut,
+  flyer, presentedBy, billing, tagline, timesText, address
 }`;
 
 export const pastShowsQuery = `*[_type == "show" && ${NOT_DRAFT} && dateTime(date) < dateTime(now())] | order(date desc){
-  _id, title, date, venueName, city, state, ticketsUrl, ticketsLabel, location, soldOut
+  _id, title, date, venueName, city, state, ticketsUrl, ticketsLabel, location, soldOut,
+  flyer, presentedBy, billing, tagline, timesText, address
 }`;
 
 /* ---- Merch / commerce ---- */

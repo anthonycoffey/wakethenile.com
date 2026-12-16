@@ -76,6 +76,13 @@ export interface Show {
   ticketsLabel?: string;
   location?: Geopoint;
   soldOut?: boolean;
+  /** Show popup (/shows) — a flyer turns the popup on. */
+  flyer?: SanityImageSource & { alt?: string };
+  presentedBy?: string;
+  billing?: string;
+  tagline?: string;
+  timesText?: string;
+  address?: string;
 }
 
 /* ---- Merch / commerce ---- */
